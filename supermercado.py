@@ -51,6 +51,7 @@ STOCK["Jugo"] = 0  # arranca agotado para poder probar ese estado
 
 APARTADOS = set()  # productos apartados
 TICKET = []        # nombres de productos en el ticket actual
+ALGORITMO = "bfs"   # 'bfs' o 'dfs'
 
 
 # ----------------------------------------------------------------------
@@ -101,6 +102,41 @@ def buscar_bfs(mapa, inicio, destino):
                 cola.append(vecino)
                 pasos.append({"tipo": "espera", "lugar": vecino,
                               "texto": f"En la lista de espera: {vecino}"})
+
+    return pasos, []
+def buscar_dfs(mapa, inicio, destino):
+    """Busqueda en profundidad: baja por una rama completa antes de pasar a la siguiente."""
+    pila = [(inicio, None)]   # (lugar, de donde vino)
+    visitados = set()
+    padre = {}
+    pasos = []
+
+    while pila:
+        actual, origen = pila.pop()
+        if actual in visitados:
+            continue
+        visitados.add(actual)
+        padre[actual] = origen
+        pasos.append({"tipo": "visita", "lugar": actual,
+                      "texto": f"Revisando: {actual}"})
+
+        if actual == destino:
+            pasos.append({"tipo": "exito", "lugar": actual,
+                          "texto": f"¡Encontré {destino}!"})
+            ruta = []
+            nodo = actual
+            while nodo is not None:
+                ruta.append(nodo)
+                nodo = padre[nodo]
+            ruta.reverse()
+            return pasos, ruta
+
+        # reversed() para que se explore primero el primer vecino de la lista
+        for vecino in reversed(mapa.get(actual, [])):
+            if vecino not in visitados:
+                pila.append((vecino, actual))
+                pasos.append({"tipo": "espera", "lugar": vecino,
+                              "texto": f"En la pila: {vecino}"})
 
     return pasos, []
 
@@ -163,11 +199,13 @@ def catalogo():
 
 @supermercado_bp.route("/Supermercado", methods=["GET", "POST"])
 def supermercado():
+    global ALGORITMO
     mensaje = None
     voz = None
     cambio = None
     seleccionado = None
     animar = False
+    
 
     if request.method == "POST":
         accion = request.form.get("accion", "")
@@ -222,6 +260,7 @@ def supermercado():
                 voz = f"{producto} repuesto."
 
         # --- Acciones sobre el ticket ---
+                # --- Acciones sobre el ticket y el algoritmo ---
         if accion == "vaciar":
             for nombre in TICKET:      # el producto vuelve al inventario
                 STOCK[nombre] += 1
@@ -249,11 +288,19 @@ def supermercado():
                 voz = f"Gracias por su compra. Su cambio es de {cambio:.2f} pesos."
                 TICKET.clear()  # las piezas ya se descontaron del inventario
 
+        elif accion == "algoritmo":
+            ALGORITMO = "dfs" if request.form.get("tipo") == "dfs" else "bfs"
+            nombre = "profundidad (DFS)" if ALGORITMO == "dfs" else "amplitud (BFS)"
+            mensaje = f"Algoritmo cambiado a búsqueda en {nombre}."
+            voz = f"Búsqueda en {'profundidad' if ALGORITMO == 'dfs' else 'amplitud'}."
+
     # Ruta BFS hacia el producto seleccionado
+       # Ruta hacia el producto seleccionado (BFS o DFS)
     pasos, ruta = [], []
     if seleccionado:
         destino = PRODUCTOS[seleccionado]["ubicacion"]
-        pasos, ruta = buscar_bfs(MAPA_SUPER, "Entrada", destino)
+        buscar = buscar_dfs if ALGORITMO == "dfs" else buscar_bfs
+        pasos, ruta = buscar(MAPA_SUPER, "Entrada", destino)
 
     datos_seleccionado = None
     if seleccionado:
@@ -277,6 +324,7 @@ def supermercado():
         mensaje=mensaje,
         voz=voz,
         cambio=cambio,
+        algoritmo=ALGORITMO,
         ticket=lineas_ticket(),
         total=total_ticket(),
     )

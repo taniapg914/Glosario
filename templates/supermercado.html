@@ -173,10 +173,19 @@
     <h1>Supermercado inteligente</h1>
     <p class="sm-texto">
         Elige el producto que pasa por la caja. El sistema lo anota en el ticket,
-        suma el total y calcula el cambio. Además busca la ruta más corta desde la
+        suma el total y calcula el cambio. Además busca la ruta desde la
         entrada hasta el lugar donde está y controla si el producto está disponible,
         apartado o agotado.
     </p>
+        <form method="POST" action="/Supermercado" style="margin: 16px 0 0;">
+        <input type="hidden" name="accion" value="algoritmo">
+        <label for="tipo"><strong>Algoritmo de búsqueda:</strong></label>
+        <select name="tipo" id="tipo" class="sm-input" style="width: auto;"
+                onchange="this.form.submit()">
+            <option value="bfs" {% if algoritmo == 'bfs' %}selected{% endif %}>Amplitud (BFS)</option>
+            <option value="dfs" {% if algoritmo == 'dfs' %}selected{% endif %}>Profundidad (DFS)</option>
+        </select>
+    </form>
 
     <div class="sm-grid">
         {% for p in catalogo %}
@@ -228,7 +237,7 @@
 
     {% if ruta %}
     <div class="sm-ruta" id="sm-ruta" {% if animar %}style="display: none;"{% endif %}>
-        🛒 Ruta más corta: {{ ruta|join(' → ') }}
+        🛒 Ruta: {{ ruta|join(' → ') }}
     </div>
     {% else %}
     <div class="sm-aviso">⚠️ No se encontró la sección de este producto en el mapa.</div>
