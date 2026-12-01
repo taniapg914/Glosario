@@ -1,0 +1,405 @@
+{% extends "base.html" %}
+
+{% block title %}Supermercado inteligente - Portal IA{% endblock %}
+
+{% block content %}
+<style>
+    .sm-card {
+        background: #ffffff;
+        padding: 30px;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        margin-bottom: 25px;
+    }
+    .sm-card h1, .sm-card h2 { margin-top: 0; }
+    .sm-texto { color: #64748b; font-size: 16px; }
+
+    /* ===== Catalogo ===== */
+    .sm-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 14px;
+        margin-top: 16px;
+    }
+    .sm-prod-form { margin: 0; }
+    .sm-prod {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        padding: 16px 10px;
+        background: #f8fafc;
+        border: 2px solid #e2e8f0;
+        border-radius: 10px;
+        cursor: pointer;
+        font-size: 15px;
+        color: #2c3e50;
+        transition: border-color 0.2s, transform 0.1s;
+    }
+    .sm-prod:hover { border-color: #3498db; transform: translateY(-2px); }
+    .sm-prod.activo { border-color: #3498db; background: #eff6ff; }
+    .sm-emoji { font-size: 38px; }
+    .sm-badge {
+        font-size: 12px;
+        font-weight: 600;
+        padding: 3px 10px;
+        border-radius: 20px;
+    }
+    .b-disponible { background: #dcfce7; color: #15803d; }
+    .b-apartado   { background: #fee2e2; color: #b91c1c; }
+    .b-agotado    { background: #e2e8f0; color: #475569; }
+
+    /* ===== Mapa ===== */
+    .sm-estado {
+        font-weight: bold;
+        color: #3498db;
+        display: block;
+        margin-bottom: 10px;
+    }
+    .sm-mapa {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        padding: 22px 14px;
+        background: linear-gradient(180deg, #e2e8f0 0%, #cbd5e1 100%);
+        border-radius: 12px;
+    }
+    .sm-nivel {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 14px;
+    }
+    .sm-flecha { color: #64748b; font-size: 14px; line-height: 1; }
+
+    .nodo {
+        min-width: 130px;
+        text-align: center;
+        padding: 12px 14px;
+        background: #ffffff;
+        border: 3px solid #94a3b8;
+        border-radius: 10px;
+        font-weight: 600;
+        color: #334155;
+        transition: background 0.3s, border-color 0.3s, box-shadow 0.3s, transform 0.3s;
+    }
+    .nodo.revisando {
+        background: #fef3c7;
+        border-color: #eab308;
+        box-shadow: 0 0 16px rgba(250, 204, 21, 0.8);
+        transform: scale(1.06);
+    }
+    .nodo.revisado { background: #f1f5f9; border-color: #cbd5e1; color: #94a3b8; }
+    .nodo.ruta { background: #dbeafe; border-color: #3498db; color: #1e40af; }
+    .nodo.destino {
+        background: #bbf7d0;
+        border-color: #22c55e;
+        color: #15803d;
+        box-shadow: 0 0 20px rgba(34, 197, 94, 0.85);
+    }
+
+    .sm-ruta {
+        margin-top: 14px;
+        padding: 12px 16px;
+        background: #eff6ff;
+        border-left: 4px solid #3498db;
+        border-radius: 8px;
+        font-weight: 600;
+    }
+
+    /* ===== Avisos y acciones ===== */
+    .sm-aviso {
+        background: #eff6ff;
+        border-left: 4px solid #3498db;
+        padding: 12px 16px;
+        border-radius: 8px;
+        margin: 16px 0;
+        font-weight: 600;
+    }
+    .sm-acciones {
+        margin-top: 16px;
+        padding: 18px;
+        background: #f8fafc;
+        border-radius: 10px;
+        text-align: center;
+    }
+    .sm-acciones form { display: inline-block; margin: 4px; }
+
+    .sm-btn {
+        border: none;
+        padding: 11px 22px;
+        font-size: 15px;
+        font-weight: 600;
+        border-radius: 8px;
+        cursor: pointer;
+        color: white;
+        background: #3498db;
+    }
+    .sm-btn:hover { filter: brightness(0.92); }
+    .sm-btn.verde { background: #22c55e; }
+    .sm-btn.rojo { background: #ef4444; }
+    .sm-btn.gris { background: #64748b; }
+
+    /* ===== Ticket ===== */
+    .sm-tabla { width: 100%; border-collapse: collapse; margin: 14px 0; }
+    .sm-tabla th, .sm-tabla td {
+        padding: 10px 8px;
+        border-bottom: 1px solid #e2e8f0;
+        text-align: left;
+    }
+    .sm-tabla th:last-child, .sm-tabla td:last-child { text-align: right; }
+    .sm-total {
+        text-align: right;
+        font-size: 20px;
+        font-weight: 700;
+        margin-bottom: 14px;
+    }
+    .sm-pago { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .sm-input {
+        padding: 10px 14px;
+        border: 2px solid #e2e8f0;
+        border-radius: 8px;
+        font-size: 15px;
+        width: 160px;
+    }
+    .sm-input:focus { border-color: #3498db; outline: none; }
+    .sm-vacio { color: #94a3b8; }
+</style>
+
+<!-- ================= CAJA: ELEGIR PRODUCTO ================= -->
+<div class="sm-card">
+    <h1>Supermercado inteligente</h1>
+    <p class="sm-texto">
+        Elige el producto que pasa por la caja. El sistema lo anota en el ticket,
+        suma el total y calcula el cambio. Además busca la ruta más corta desde la
+        entrada hasta el lugar donde está y controla si el producto está disponible,
+        apartado o agotado.
+    </p>
+
+    <div class="sm-grid">
+        {% for p in catalogo %}
+        <form method="POST" action="/Supermercado" class="sm-prod-form">
+            <input type="hidden" name="accion" value="buscar">
+            <input type="hidden" name="producto" value="{{ p.nombre }}">
+            <button type="submit"
+                    class="sm-prod {% if seleccionado and seleccionado.nombre == p.nombre %}activo{% endif %}">
+                <span class="sm-emoji">{{ p.emoji }}</span>
+                <strong>{{ p.nombre }}</strong>
+                <span>${{ '%.2f'|format(p.precio) }}</span>
+                <span class="sm-badge b-{{ p.estado }}">{{ p.estado|capitalize }} · {{ p.stock }} pzas</span>
+            </button>
+        </form>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- ================= MENSAJE GENERAL ================= -->
+{% if mensaje %}
+<div class="sm-card" style="padding: 16px 30px;">
+    <div class="sm-aviso" style="margin: 0;">{{ mensaje }}</div>
+    {% if voz %}
+    <button type="button" id="btn-voz" class="sm-btn gris" style="margin-top: 12px;">🔊 Repetir con voz</button>
+    {% endif %}
+</div>
+{% endif %}
+
+<!-- ================= RUTA DEL PRODUCTO ================= -->
+{% if seleccionado %}
+<div class="sm-card">
+    <h2>{{ seleccionado.emoji }} {{ seleccionado.nombre }}: ruta en la tienda</h2>
+    <span id="sm-estado" class="sm-estado">
+        {% if animar %}⏳ Buscando el producto...{% else %}✅ Ruta calculada{% endif %}
+    </span>
+
+    <div class="sm-mapa">
+        {% for nivel in niveles %}
+            {% if not loop.first %}<div class="sm-flecha">▼</div>{% endif %}
+            <div class="sm-nivel">
+                {% for lugar in nivel %}
+                    <div class="nodo" data-lugar="{{ lugar }}">
+                        {% if lugar == 'Entrada' %}🚪 {% endif %}{{ lugar }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endfor %}
+    </div>
+
+    {% if ruta %}
+    <div class="sm-ruta" id="sm-ruta" {% if animar %}style="display: none;"{% endif %}>
+        🛒 Ruta más corta: {{ ruta|join(' → ') }}
+    </div>
+    {% else %}
+    <div class="sm-aviso">⚠️ No se encontró la sección de este producto en el mapa.</div>
+    {% endif %}
+
+    <div class="sm-acciones" id="sm-acciones" {% if animar %}style="display: none;"{% endif %}>
+        <p style="margin-top: 0;">
+            <strong>{{ seleccionado.nombre }}</strong> ·
+            ${{ '%.2f'|format(seleccionado.precio) }} ·
+            {{ seleccionado.stock }} piezas ·
+            <span class="sm-badge b-{{ seleccionado.estado }}">{{ seleccionado.estado|capitalize }}</span>
+        </p>
+
+        {% if seleccionado.estado == 'disponible' %}
+        <form method="POST" action="/Supermercado">
+            <input type="hidden" name="accion" value="agregar">
+            <input type="hidden" name="producto" value="{{ seleccionado.nombre }}">
+            <button type="submit" class="sm-btn verde">🧾 Agregar al ticket</button>
+        </form>
+        <form method="POST" action="/Supermercado">
+            <input type="hidden" name="accion" value="apartar">
+            <input type="hidden" name="producto" value="{{ seleccionado.nombre }}">
+            <button type="submit" class="sm-btn">📌 Apartar producto</button>
+        </form>
+        {% elif seleccionado.estado == 'apartado' %}
+        <form method="POST" action="/Supermercado">
+            <input type="hidden" name="accion" value="liberar">
+            <input type="hidden" name="producto" value="{{ seleccionado.nombre }}">
+            <button type="submit" class="sm-btn rojo">🔓 Marcar como disponible</button>
+        </form>
+        {% else %}
+        <form method="POST" action="/Supermercado">
+            <input type="hidden" name="accion" value="reponer">
+            <input type="hidden" name="producto" value="{{ seleccionado.nombre }}">
+            <button type="submit" class="sm-btn">📦 Reponer producto</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<!-- ================= TICKET ================= -->
+<div class="sm-card">
+    <h2>🧾 Ticket de compra</h2>
+
+    {% if ticket %}
+    <table class="sm-tabla">
+        <thead>
+            <tr><th>Producto</th><th>Cant.</th><th>Precio</th><th>Subtotal</th></tr>
+        </thead>
+        <tbody>
+            {% for l in ticket %}
+            <tr>
+                <td>{{ l.emoji }} {{ l.nombre }}</td>
+                <td>{{ l.cantidad }}</td>
+                <td>${{ '%.2f'|format(l.precio) }}</td>
+                <td>${{ '%.2f'|format(l.subtotal) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <div class="sm-total">Total: ${{ '%.2f'|format(total) }}</div>
+
+    <form method="POST" action="/Supermercado" class="sm-pago">
+        <input type="hidden" name="accion" value="cobrar">
+        <input type="number" name="pago" class="sm-input" min="0" step="0.01"
+               placeholder="Pago del cliente" required>
+        <button type="submit" class="sm-btn verde">💵 Cobrar</button>
+    </form>
+
+    <form method="POST" action="/Supermercado" style="margin-top: 10px;">
+        <input type="hidden" name="accion" value="vaciar">
+        <button type="submit" class="sm-btn gris">🗑️ Vaciar ticket</button>
+    </form>
+    {% else %}
+    <p class="sm-vacio">El ticket está vacío. Elige un producto y agrégalo.</p>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const PASOS = {{ pasos|tojson }};
+    const RUTA = {{ ruta|tojson }};
+    const ANIMAR = {{ 'true' if animar else 'false' }};
+    const VOZ = {{ (voz or '')|tojson }};
+    const PRODUCTO = {{ (seleccionado.nombre if seleccionado else '')|tojson }};
+
+    // --- Voz (el navegador lee el texto en voz alta) ---
+    function hablar(texto) {
+        if (!texto || !('speechSynthesis' in window)) return;
+        const u = new SpeechSynthesisUtterance(texto);
+        u.lang = 'es-MX';
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(u);
+    }
+    const btnVoz = document.getElementById('btn-voz');
+    if (btnVoz) btnVoz.addEventListener('click', () => hablar(VOZ));
+
+    // --- Mapa ---
+    const nodos = {};
+    document.querySelectorAll('.nodo').forEach(n => { nodos[n.dataset.lugar] = n; });
+    const destino = RUTA.length ? RUTA[RUTA.length - 1] : null;
+
+    function pintarRuta() {
+        RUTA.forEach(lugar => {
+            if (nodos[lugar]) nodos[lugar].classList.add('ruta');
+        });
+        if (destino && nodos[destino]) {
+            nodos[destino].classList.remove('ruta');
+            nodos[destino].classList.add('destino');
+        }
+    }
+
+    function mostrarResultado() {
+        const estado = document.getElementById('sm-estado');
+        if (estado) {
+            estado.textContent = destino ? '✅ ¡Producto encontrado!' : '⚠️ Producto no encontrado';
+            estado.style.color = destino ? '#22c55e' : '#ef4444';
+        }
+        const ruta = document.getElementById('sm-ruta');
+        if (ruta) ruta.style.display = 'block';
+        const acciones = document.getElementById('sm-acciones');
+        if (acciones) acciones.style.display = 'block';
+    }
+
+    if (!ANIMAR) {
+        // Agregar, apartar, cobrar, etc.: la voz suena al cargar la página
+        if (PASOS.length) pintarRuta();
+        hablar(VOZ);
+    } else {
+        // Búsqueda: la voz suena AL EMPEZAR ("Manzana. Voy a buscar la ruta.")
+        hablar(VOZ);
+
+        const RETARDO = 1000;
+        const TIEMPO_REVISANDO = 700;
+        let t = 0;
+
+        PASOS.filter(p => p.tipo !== 'espera').forEach(paso => {
+            setTimeout(() => {
+                const nodo = nodos[paso.lugar];
+                if (!nodo) return;
+
+                if (paso.tipo === 'visita') {
+                    nodo.classList.add('revisando');
+                    if (paso.lugar !== destino) {
+                        setTimeout(() => {
+                            nodo.classList.remove('revisando');
+                            nodo.classList.add('revisado');
+                        }, TIEMPO_REVISANDO);
+                    }
+                } else if (paso.tipo === 'exito') {
+                    nodo.classList.remove('revisando');
+                    nodo.classList.add('destino');
+                }
+            }, t);
+            t += RETARDO;
+        });
+
+              setTimeout(() => {
+            Object.values(nodos).forEach(n => n.classList.remove('revisado'));
+            pintarRuta();
+            mostrarResultado();
+            // Al terminar, avisa el resultado
+            hablar(destino
+                ? 'Encontré ' + PRODUCTO + ' en ' + destino + '.'
+                : 'No encontré ' + PRODUCTO + '.');
+        }, t + 300);
+    }
+});
+</script>
+{% endblock %}
+

@@ -103,7 +103,8 @@ MAPA_HOTEL = {
     "Habitación 203": [],
 }
 
-
+from supermercado import supermercado_bp
+app.register_blueprint(supermercado_bp)
 
 # --- Algoritmos de búsqueda ---
 def buscar_amigo_bfs(hotel, amigo_buscado):
