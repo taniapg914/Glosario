@@ -75,6 +75,7 @@
     .sm-flecha { color: #64748b; font-size: 14px; line-height: 1; }
 
     .nodo {
+        position: relative;
         min-width: 130px;
         text-align: center;
         padding: 12px 14px;
@@ -91,7 +92,24 @@
         box-shadow: 0 0 16px rgba(250, 204, 21, 0.8);
         transform: scale(1.06);
     }
-    .nodo.revisado { background: #f1f5f9; border-color: #cbd5e1; color: #94a3b8; }
+    .nodo.revisado { background: #fef9c3; border-color: #facc15; color: #854d0e; }
+
+    .nodo[data-orden]::before {
+        content: attr(data-orden);
+        position: absolute;
+        top: -10px;
+        left: -10px;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: #334155;
+        color: #ffffff;
+        font-size: 12px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
     .nodo.ruta { background: #dbeafe; border-color: #3498db; color: #1e40af; }
     .nodo.destino {
         background: #bbf7d0;
@@ -234,13 +252,17 @@
             </div>
         {% endfor %}
     </div>
-
-    {% if ruta %}
+    <p style="font-size: 13px; color: #64748b; margin: 10px 0 0;">
+        🟨 Lugar revisado · 🟦 Ruta final · 🟩 Producto encontrado · el número indica el orden de revisión
+    </p>
+       {% if ruta %}
     <div class="sm-ruta" id="sm-ruta" {% if animar %}style="display: none;"{% endif %}>
-         Ruta: {{ ruta|join(' → ') }}
+        Ruta: {{ ruta|join(' → ') }}<br>
+        Recorrido ({{ pasos|selectattr('tipo', 'equalto', 'visita')|list|length }} lugares revisados):
+        {% for p in pasos if p.tipo == 'visita' %}{{ p.lugar }}{% if not loop.last %} → {% endif %}{% endfor %}
     </div>
     {% else %}
-    <div class="sm-aviso"> No se encontró la sección de este producto en el mapa.</div>
+    <div class="sm-aviso">No se encontró la sección de este producto en el mapa.</div>
     {% endif %}
 
     <div class="sm-acciones" id="sm-acciones" {% if animar %}style="display: none;"{% endif %}>
@@ -364,10 +386,20 @@ document.addEventListener("DOMContentLoaded", function () {
         const acciones = document.getElementById('sm-acciones');
         if (acciones) acciones.style.display = 'block';
     }
-
+    function marcarRecorrido() {
+        let orden = 0;
+        PASOS.filter(p => p.tipo === 'visita').forEach(p => {
+            const nodo = nodos[p.lugar];
+            if (nodo) {
+                nodo.classList.add('revisado');
+                nodo.dataset.orden = ++orden;
+            }
+        });
+        pintarRuta();
+    }
     if (!ANIMAR) {
         // Agregar, apartar, cobrar, etc.: la voz suena al cargar la página
-        if (PASOS.length) pintarRuta();
+              if (PASOS.length) marcarRecorrido();
         hablar(VOZ);
     } else {
         // Búsqueda: la voz suena AL EMPEZAR ("Manzana. Voy a buscar la ruta.")
@@ -376,6 +408,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const RETARDO = 1000;
         const TIEMPO_REVISANDO = 700;
         let t = 0;
+        let orden = 0;
 
         PASOS.filter(p => p.tipo !== 'espera').forEach(paso => {
             setTimeout(() => {
@@ -383,6 +416,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (!nodo) return;
 
                 if (paso.tipo === 'visita') {
+                    nodo.dataset.orden = ++orden;
                     nodo.classList.add('revisando');
                     if (paso.lugar !== destino) {
                         setTimeout(() => {
@@ -398,8 +432,7 @@ document.addEventListener("DOMContentLoaded", function () {
             t += RETARDO;
         });
 
-              setTimeout(() => {
-            Object.values(nodos).forEach(n => n.classList.remove('revisado'));
+        setTimeout(() => {
             pintarRuta();
             mostrarResultado();
             // Al terminar, avisa el resultado
@@ -411,4 +444,3 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 {% endblock %}
-
