@@ -219,7 +219,7 @@
 <div class="sm-card">
     <h2>{{ seleccionado.emoji }} {{ seleccionado.nombre }}: ruta en la tienda</h2>
     <span id="sm-estado" class="sm-estado">
-        {% if animar %}⏳ Buscando el producto...{% else %}✅ Ruta calculada{% endif %}
+        {% if animar %} Buscando el producto...{% else %}✅ Ruta calculada{% endif %}
     </span>
 
     <div class="sm-mapa">
@@ -228,7 +228,7 @@
             <div class="sm-nivel">
                 {% for lugar in nivel %}
                     <div class="nodo" data-lugar="{{ lugar }}">
-                        {% if lugar == 'Entrada' %}🚪 {% endif %}{{ lugar }}
+                        {% if lugar == 'Entrada' %}{% endif %}{{ lugar }}
                     </div>
                 {% endfor %}
             </div>
@@ -237,10 +237,10 @@
 
     {% if ruta %}
     <div class="sm-ruta" id="sm-ruta" {% if animar %}style="display: none;"{% endif %}>
-        🛒 Ruta: {{ ruta|join(' → ') }}
+         Ruta: {{ ruta|join(' → ') }}
     </div>
     {% else %}
-    <div class="sm-aviso">⚠️ No se encontró la sección de este producto en el mapa.</div>
+    <div class="sm-aviso"> No se encontró la sección de este producto en el mapa.</div>
     {% endif %}
 
     <div class="sm-acciones" id="sm-acciones" {% if animar %}style="display: none;"{% endif %}>
@@ -255,24 +255,24 @@
         <form method="POST" action="/Supermercado">
             <input type="hidden" name="accion" value="agregar">
             <input type="hidden" name="producto" value="{{ seleccionado.nombre }}">
-            <button type="submit" class="sm-btn verde">🧾 Agregar al ticket</button>
+            <button type="submit" class="sm-btn verde">Agregar al ticket</button>
         </form>
         <form method="POST" action="/Supermercado">
             <input type="hidden" name="accion" value="apartar">
             <input type="hidden" name="producto" value="{{ seleccionado.nombre }}">
-            <button type="submit" class="sm-btn">📌 Apartar producto</button>
+            <button type="submit" class="sm-btn"> Apartar producto</button>
         </form>
         {% elif seleccionado.estado == 'apartado' %}
         <form method="POST" action="/Supermercado">
             <input type="hidden" name="accion" value="liberar">
             <input type="hidden" name="producto" value="{{ seleccionado.nombre }}">
-            <button type="submit" class="sm-btn rojo">🔓 Marcar como disponible</button>
+            <button type="submit" class="sm-btn rojo"> Marcar como disponible</button>
         </form>
         {% else %}
         <form method="POST" action="/Supermercado">
             <input type="hidden" name="accion" value="reponer">
             <input type="hidden" name="producto" value="{{ seleccionado.nombre }}">
-            <button type="submit" class="sm-btn">📦 Reponer producto</button>
+            <button type="submit" class="sm-btn">Reponer producto</button>
         </form>
         {% endif %}
     </div>
@@ -281,7 +281,7 @@
 
 <!-- ================= TICKET ================= -->
 <div class="sm-card">
-    <h2>🧾 Ticket de compra</h2>
+    <h2>Ticket de compra</h2>
 
     {% if ticket %}
     <table class="sm-tabla">
@@ -305,12 +305,12 @@
         <input type="hidden" name="accion" value="cobrar">
         <input type="number" name="pago" class="sm-input" min="0" step="0.01"
                placeholder="Pago del cliente" required>
-        <button type="submit" class="sm-btn verde">💵 Cobrar</button>
+        <button type="submit" class="sm-btn verde"> Cobrar</button>
     </form>
 
     <form method="POST" action="/Supermercado" style="margin-top: 10px;">
         <input type="hidden" name="accion" value="vaciar">
-        <button type="submit" class="sm-btn gris">🗑️ Vaciar ticket</button>
+        <button type="submit" class="sm-btn gris"> Vaciar ticket</button>
     </form>
     {% else %}
     <p class="sm-vacio">El ticket está vacío. Elige un producto y agrégalo.</p>
